@@ -1,0 +1,12 @@
+# Ignore markdown files (README & TESTING)
+*.md
+
+# Ignore lock files
+package-lock.json
+
+# Ignore dataset files
+*.csv
+data/
+
+# Node modules
+node_modules
