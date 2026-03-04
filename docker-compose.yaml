@@ -1,0 +1,21 @@
+#INCLUDE HEALTH CHECKS ETC FOR PRODUCTION LATER
+services:
+    postgres:
+        image: postgres:16
+        env_file: .env
+        ports:
+            - "5434:5432"
+        volumes:
+            - pg_data:/var/lib/postgresql/data # persist data to survive container restarts
+
+    app:
+        build: .
+        volumes:
+            - ./data:/app/data
+        env_file: .env
+        depends_on:
+            - postgres
+        restart: unless-stopped
+
+volumes:
+    pg_data:
