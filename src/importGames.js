@@ -7,12 +7,20 @@ async function run() {
 
     await client.connect();
 
-    // Before import, check if database table (games) has already been created
+    // Ensure schema exists (table format) CHECK #1
     await ensureGamesTable(client);
 
-    const total = await importFromCsv(client, process.env.CSV_PATH);
+    // Only import data if table is empty CHECK #2
+    const { rows } = await client.query("SELECT COUNT(*) FROM games");
+    console.log("rows[0] before parseInt", rows[0]);
+    const totalRows = Number(rows[0].count, 10);
 
-    console.log(`✅ Import finished. Total rows processed: ${total}`);
+    if (totalRows === 0) {
+        const total = await importFromCsv(client, process.env.CSV_PATH);
+        console.log(`Import finished. Total rows processed: ${total}`);
+    } else {
+        console.log(`Import skipped. ${totalRows} rows already exist.`);
+    }
 
     await client.end();
 }
