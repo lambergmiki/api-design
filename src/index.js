@@ -1,19 +1,13 @@
+import "dotenv/config";
 import { ApolloServer } from "@apollo/server";
 import { startStandaloneServer } from "@apollo/server/standalone";
 
-import { createClient } from "./db/client.js";
+import { dbClient } from "./db/client.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
 
 async function startServer() {
-    // Create a Postgres instance
-    const db = createClient();
-    // Connect to database
-    await db.connect();
-
-    console.log("db connected");
-
-    if (!db) console.log("db connection failed");
+    await dbClient.connect();
 
     const server = new ApolloServer({
         typeDefs, // schema

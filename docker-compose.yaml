@@ -14,8 +14,7 @@ services:
         env_file: .env
         depends_on:
             - postgres
-        # TODO currently causes restart-loops because of the CMD logic
-        # restart: unless-stopped
+        restart: unless-stopped
 
 volumes:
     pg_data:
