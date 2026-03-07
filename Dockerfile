@@ -5,12 +5,16 @@ FROM node:22-slim
 WORKDIR /app
 
 # Copy package files and install only production dependencies
-# RUN npm install --omit=dev <- use this when going to production
+# RUN npm install --omit=dev, or npm ci --omit=dev once ci is implemented
 COPY package*.json ./
 
 RUN npm install
 
 # Copy relevant source code
 COPY src/ src/
+COPY start.sh .
 
-CMD ["npm", "run", "import"]
+# Make start script executable
+RUN chmod +x start.sh
+
+CMD ["./start.sh"]
