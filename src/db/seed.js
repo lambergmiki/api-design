@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "dotenv/config"; // for local development
 import { dbClient } from "./client.js";
 import { importFromCsv } from "../services/importService.js";
 import { ensureGamesTable } from "../repositories/gamesRepository.js";

@@ -11,47 +11,26 @@
 
 export async function ensureGamesTable(client) {
     await client.query(`
-
     CREATE TABLE IF NOT EXISTS games (
-
       appid INTEGER PRIMARY KEY,
-
       name TEXT,
-
       release_date DATE,
-
       english BOOLEAN,
-
       developer TEXT,
-
       publisher TEXT,
-
       platforms TEXT,
-
       required_age INTEGER,
-
       categories TEXT,
-
       genres TEXT,
-
       steamspy_tags TEXT,
-
       achievements INTEGER,
-
       positive_ratings INTEGER,
-
       negative_ratings INTEGER,
-
       average_playtime INTEGER,
-
       median_playtime INTEGER,
-
       owners TEXT,
-
       price NUMERIC
-
     )
-
   `);
 }
 
