@@ -16,6 +16,7 @@ services:
             - ./nginx.conf:/etc/nginx/nginx.conf:ro # read-only, container may not modify the file
         depends_on:
             - app
+        restart: unless-stopped # retry if app container isn't fully ready yet
 
     app:
         build: .
