@@ -7,6 +7,16 @@ services:
         volumes:
             - pg_data:/var/lib/postgresql/data # persist data to survive container restarts
 
+    nginx:
+        image: nginx:1.27.5
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - ./nginx.conf:/etc/nginx/nginx.conf:ro # read-only, container may not modify the file
+        depends_on:
+            - app
+
     app:
         build: .
         volumes:
