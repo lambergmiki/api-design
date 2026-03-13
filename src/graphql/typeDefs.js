@@ -38,11 +38,19 @@ type Publisher {
     games_published: [Game]
 }
 
+"""Wraps a list of games with pagination metadata."""
+type GameConnection {
+  games: [Game]
+  totalCount: Int
+  limit: Int
+  offset: Int
+}
+
   # The "Query" type lists all available queries clients can execute,
   # along with the return type for each.
   type Query {
-    """Fetch all games."""
-    games: [Game]
+  """Fetch all games, optionally filtering by genre. Supports pagination."""
+  games(genre: String, limit: Int, offset: Int): GameConnection
 
     """Fetch a single game by its appid."""
     game(id: ID!): Game

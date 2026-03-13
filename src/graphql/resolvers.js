@@ -27,15 +27,70 @@
  */
 export const resolvers = {
     Query: {
-        // All queries are top-level queries, so parent is null.
-        // All queries' args is empty (__) except for `game`.
-        // All queries receieve the database pool as context.
-        games: async (_, __, { db }) => {
-            const { rows } = await db.query("SELECT * FROM games");
-            return rows;
+        /**
+         * Fetches a paginated, optionally filtered (by genre) list of games.
+         *
+         * Builds the SQL query dynamically based on provided arguments.
+         * params[] is built in order, and each value maps to its positional
+         * placeholder ($1, $2, $3) in the query string.
+         *
+         * Example with genre="action", limit=10, offset=0:
+         *
+         *   params after genre:  ["%action%"]
+         *   params after limit:  ["%action%", 10]
+         *   params after offset: ["%action%", 10, 0]
+         *
+         *   query:
+         *     SELECT * FROM games
+         *     WHERE genres ILIKE $1
+         *     LIMIT $2
+         *     OFFSET $3
+         *
+         *   pg maps:
+         *     $1 → "%action%"
+         *     $2 → 10
+         *     $3 → 0
+         */
+        games: async (_, { genre, limit = 20, offset = 0 }, { db }) => {
+            let query = "SELECT * FROM games"; // Base query
+            let countQuery = "SELECT COUNT(*) FROM games"; // Query for total no of results
+
+            // Parameter container - each value pushed here maps to $1, $2, $3 etc.
+            // in the query string, in order.
+            const params = [];
+
+            // ILIKE is case-insensitive
+            if (genre) {
+                params.push(`%${genre}%`);
+                query += ` WHERE genres ILIKE $${params.length}`;
+                countQuery += ` WHERE genres ILIKE $${params.length}`;
+            }
+
+            // PAGINATION
+            // Push limit and offset after genre (if any), so their $N positions are correct
+            params.push(limit);
+            query += ` LIMIT $${params.length}`;
+
+            params.push(offset);
+            query += ` OFFSET $${params.length}`;
+
+            const { rows } = await db.query(query, params);
+
+            // Genre param is passed only if genre is selected
+            const { rows: countRows } = await db.query(
+                countQuery,
+                genre ? [`%${genre}%`] : []
+            );
+
+            return {
+                games: rows,
+                // count comes back as a string from postgres, Number() converts it
+                totalCount: Number(countRows[0].count),
+                limit,
+                offset,
+            };
         },
 
-        // args contains the id passed by the client, e.g. game(id: 10)
         game: async (_, { id }, { db }) => {
             // $1 is a positional placeholder — pg maps it to the first value in
             // the array [id], keeping the query and values separate to prevent
@@ -92,8 +147,6 @@ export const resolvers = {
     },
 
     Mutation: {
-        // Parent is null for all mutations (top-level mutation)
-        // args contains all fields passed by the client (name is mandatory).
         addGame: async (_, args, { db }) => {
             const { name, developer, publisher, genres, price, release_date } =
                 args;
@@ -127,7 +180,7 @@ export const resolvers = {
         deleteGame: async (_, { appid }, { db }) => {
             const { rows } = await db.query(
                 "DELETE FROM games WHERE appid=$1 RETURNING *",
-                [appid] // [appid] maps to $1
+                [appid]
             );
             return rows[0];
         },
