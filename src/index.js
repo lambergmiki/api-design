@@ -7,8 +7,6 @@ import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
 
 async function startServer() {
-    await dbClient.connect();
-
     const server = new ApolloServer({
         typeDefs, // schema
         resolvers, // resolvers
@@ -21,7 +19,7 @@ async function startServer() {
     const { url } = await startStandaloneServer(server, {
         listen: { port: Number(process.env.APP_PORT) || 4000 },
         context: async () => ({
-            db, // injected db in resolvers?
+            db: dbClient, // Database injected as context
         }),
     });
 
