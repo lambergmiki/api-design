@@ -1,4 +1,86 @@
-// PLACEHOLDER
-export function typeDefs() {
-    console.log("placeholder");
+/**
+ * A schema is a collection of type definitions (hence "typeDefs")
+ * that together define the "shape" of queries that are executed against
+ * your data.
+ */
+export const typeDefs = `#graphql
+
+# Each type defines the queryable fields available to the client for that resource.
+
+  """Represents a game in the database."""
+  type Game {
+    appid: ID!
+    name: String
+    developer: String
+    publisher: String
+    genres: String
+    price: Float
+    release_date: String
+  }
+
+  """
+  Represents a developer derived from the games table.
+  games_developed returns a list of Game objects, so any field
+  defined on Game can be requested by the client (e.g. price, genres etc.).
+  """
+  type Developer {
+    name: String
+    games_developed: [Game]
+  }
+
+  """
+  Represents a publisher derived from the games table.
+  games_published returns a list of Game objects, so any field
+  defined on Game can be requested by the client (e.g. price, genres etc.).
+  """
+type Publisher {
+    name: String
+    games_published: [Game]
 }
+
+  # The "Query" type lists all available queries clients can execute,
+  # along with the return type for each.
+  type Query {
+    """Fetch all games."""
+    games: [Game]
+
+    """Fetch a single game by its appid."""
+    game(id: ID!): Game
+
+    """Fetch a single developer and their games by name."""
+    developer(name: String!): Developer
+
+    """Fetch a single publisher and their games by name."""
+    publisher(name: String!): Publisher
+  }
+
+"""
+Available write operations.
+All mutations require a valid JWT (TODO) in the Authorization header.
+"""
+  type Mutation {
+    """Add a new game. Only name is required."""
+    addGame(
+      name: String!
+      developer: String
+      publisher: String
+      genres: String
+      price: Float
+      release_date: String
+    ): Game
+
+    """Update an existing game by its appid."""
+    updateGame(
+      appid: ID!
+      name: String
+      developer: String
+      publisher: String
+      genres: String
+      price: Float
+      release_date: String
+    ): Game
+
+    """Delete a game by its appid."""
+    deleteGame(appid: ID!): Game
+  }
+`;
