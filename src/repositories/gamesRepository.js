@@ -12,7 +12,7 @@
 export async function ensureGamesTable(client) {
     await client.query(`
     CREATE TABLE IF NOT EXISTS games (
-      appid INTEGER PRIMARY KEY,
+      appid BIGSERIAL PRIMARY KEY,
       name TEXT,
       release_date DATE,
       english BOOLEAN,

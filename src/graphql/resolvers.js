@@ -112,7 +112,7 @@ export const resolvers = {
 
         publisher: async (_, { name }, { db }) => {
             const { rows } = await db.query(
-                "SELECT DISTINCT publisher AS name FROM games WHERE name = $1",
+                "SELECT DISTINCT publisher AS name FROM games WHERE publisher = $1",
                 [name]
             );
             return rows[0];
