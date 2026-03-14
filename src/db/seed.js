@@ -21,7 +21,10 @@ async function run() {
     }
 }
 
-run().catch((err) => {
-    console.error("❌ Import failed:", err);
-    process.exit(1);
-});
+run()
+    // Terminate session and connection to database
+    .then(() => process.exit(0))
+    .catch((err) => {
+        console.error("❌ Import failed:", err);
+        process.exit(1);
+    });
