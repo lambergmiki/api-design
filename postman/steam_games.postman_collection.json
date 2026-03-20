@@ -1,0 +1,244 @@
+{
+    "info": {
+        "_postman_id": "1dee06dd-cd77-4d86-bc30-edf7d886888a",
+        "name": "1DV027",
+        "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you're ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "52341792",
+        "_collection_link": "https://go.postman.co/collection/52341792-1dee06dd-cd77-4d86-bc30-edf7d886888a?source=collection_link"
+    },
+    "item": [
+        {
+            "name": "Game",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "query Game($id: ID!) {\n  game(id: $id) {\n    appid\n    name\n    developer\n    publisher\n    genres\n    price\n    release_date\n  }\n}",
+                        "variables": "{\n  \"id\": \"10\"\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Developer (games) no pagination",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "query Developer($name: String!) {\n  developer(name: $name) {\n    name\n    games_developed {\n      name\n      price\n    }\n  }\n}",
+                        "variables": "{\n  \"name\": \"Gearbox Software\"\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Publisher (games) no pagination",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "query Publisher($name: String!) {\n  publisher(name: $name) {\n    name\n    games_published {\n      name\n      price\n    }\n  }\n}",
+                        "variables": "{\n  \"name\": \"THQ Nordic\"\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "addGame",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "mutation AddGame($name: String!, $developer: String, $publisher: String, $genres: String, $price: Float, $release_date: String) {\n  addGame(name: $name, developer: $developer, publisher: $publisher, genres: $genres, price: $price, release_date: $release_date) {\n    appid\n    name\n  }\n}",
+                        "variables": "{\n  \"name\": \"Test Game\",\n  \"developer\": \"Test Dev\",\n  \"publisher\": \"Test Pub\",\n  \"genres\": \"Action\",\n  \"price\": 9.99,\n  \"release_date\": \"2024-01-01\"\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "updateGame",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "mutation UpdateGame($appid: ID!, $name: String, $price: Float) {\n  updateGame(appid: $appid, name: $name, price: $price) {\n    appid\n    name\n    price\n  }\n}",
+                        "variables": "{\n  \"appid\": \"2\",\n  \"name\": \"Updated Name\",\n  \"price\": 4.99\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "deleteGame",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "mutation DeleteGame($appid: ID!) {\n  deleteGame(appid: $appid) {\n    appid\n    name\n  }\n}",
+                        "variables": "{\n  \"appid\": \"2\"\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Games list query (with pagination)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test(\"Response has data\", function () {",
+                            "    const json = pm.response.json();",
+                            "    pm.expect(json.data).to.not.be.null;",
+                            "    pm.expect(json.data.games).to.not.be.null;",
+                            "});"
+                        ],
+                        "type": "text/javascript",
+                        "packages": {},
+                        "requests": {}
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "",
+                        "value": "",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    },
+                    {
+                        "key": "apollo-require-preflight",
+                        "value": "true",
+                        "type": "text"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "query ExampleQuery($genre: String, $limit: Int, $offset: Int) {\n  games(genre: $genre, limit: $limit, offset: $offset) {\n    games {\n      appid\n      name\n      developer\n      publisher\n      genres\n      price\n      release_date\n    }\n    limit\n    offset\n    totalCount\n  }\n}\n",
+                        "variables": "{\n  \"genre\": \"Action\",\n  \"limit\": 10,\n  \"offset\": 0\n}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}",
+                    "host": ["{{baseUrl}}"]
+                }
+            },
+            "response": []
+        }
+    ]
+}
