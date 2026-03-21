@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import { graphql, GraphQLError } from "graphql"; // for custom errors
+import { GraphQLError } from "graphql"; // for custom errors
+import { assertUsernameAvailable, requireAuth } from "../utils/auth.js";
 
 /**
  * Resolvers define how to fetch the types defined in your schema.
@@ -24,7 +25,7 @@ import { graphql, GraphQLError } from "graphql"; // for custom errors
  *            would give args = { id: 10 }.
  *
  * - context: Shared object injected into every resolver. Database pool (db) is used
- *            so resolvers can query the database.
+ *            so resolvers can query the database and user (user) for auth checks with JWT.
  *
  * - info:    Metadata about the query itself (fields requested, schema, etc).
  *            Rarely used in basic resolvers, omitted here.
@@ -95,6 +96,17 @@ export const resolvers = {
             };
         },
 
+        /**
+         * Fetches a single game by its appid.
+         * The same pattern applies to developer() and publisher() — single row
+         * lookup by name, returning the row or undefined if not found.
+         * @param {object} _ - Unused parent
+         * @param {object} args - Query arguments
+         * @param {string} args.id - The appid to look up
+         * @param {object} context - Apollo context
+         * @param {object} context.db - Database client
+         * @returns {object|undefined} The matching game row, or undefined if not found
+         */
         game: async (_, { id }, { db }) => {
             // $1 is a positional placeholder — pg maps it to the first value in
             // the array [id], keeping the query and values separate to prevent
@@ -146,8 +158,9 @@ export const resolvers = {
     },
 
     Mutation: {
-        addGame: async (_, args, { db }) => {
-            if (!user) throw new Error("Unauthorized");
+        addGame: async (_, args, { db, user }) => {
+            requireAuth(user);
+
             const { name, developer, publisher, genres, price, release_date } = args;
             const { rows } = await db.query(
                 // $1-$6 map positionally to the array values below
@@ -158,8 +171,9 @@ export const resolvers = {
         },
 
         // args contains appid to identify the game, plus any fields to update
-        updateGame: async (_, args, { db }) => {
-            if (!user) throw new Error("Unauthorized");
+        updateGame: async (_, args, { db, user }) => {
+            requireAuth(user);
+
             const { appid, name, developer, publisher, genres, price, release_date } =
                 args;
             const { rows } = await db.query(
@@ -170,8 +184,9 @@ export const resolvers = {
             return rows[0];
         },
 
-        deleteGame: async (_, { appid }, { db }) => {
-            if (!user) throw new Error("Unauthorized");
+        deleteGame: async (_, { appid }, { db, user }) => {
+            requireAuth(user);
+
             const { rows } = await db.query(
                 "DELETE FROM games WHERE appid=$1 RETURNING *",
                 [appid]
@@ -181,16 +196,14 @@ export const resolvers = {
 
         // AUTH
         register: async (_, { username, password }, { db }) => {
+            await assertUsernameAvailable(db, username);
+
             const hashed = await bcrypt.hash(password, 10);
             await db.query("INSERT INTO users (username, password) VALUES ($1, $2)", [
                 username,
                 hashed,
             ]);
-            //
-            if (!username)
-                throw new GraphQLError("Username already taken, please choose another", {
-                    extensions: { code: "BAD_USER_INPUT" },
-                });
+
             return "User registered successfully";
         },
 

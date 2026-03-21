@@ -46,8 +46,6 @@ type GameConnection {
   offset: Int
 }
 
-  # The "Query" type lists all available queries clients can execute,
-  # along with the return type for each.
   type Query {
   """Fetch all games, optionally filtering by genre. Supports pagination."""
   games(genre: String, limit: Int, offset: Int): GameConnection
@@ -69,7 +67,7 @@ type GameConnection {
 
 """
 Available write operations.
-All mutations require a valid JWT (TODO) in the Authorization header.
+All mutations require a valid JWT in the Authorization header.
 """
   type Mutation {
     """Add a new game. Only name is required."""
@@ -96,8 +94,8 @@ All mutations require a valid JWT (TODO) in the Authorization header.
     """Delete a game by its appid."""
     deleteGame(appid: ID!): Game
 
-    """Register a new user. Returns a JWT token on success."""
-    register(username: String!, password: String!): AuthPayload
+    """Register a new user. Returns a confirmation message on success."""
+    register(username: String!, password: String!): String
 
     """Login and receive a JWT token on success."""
     login(username: String!, password: String!): AuthPayload
