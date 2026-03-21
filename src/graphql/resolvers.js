@@ -1,3 +1,7 @@
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import { graphql, GraphQLError } from "graphql"; // for custom errors
+
 /**
  * Resolvers define how to fetch the types defined in your schema.
  * Each resolver maps to a field in the schema and queries the database accordingly.
@@ -95,10 +99,7 @@ export const resolvers = {
             // $1 is a positional placeholder — pg maps it to the first value in
             // the array [id], keeping the query and values separate to prevent
             // SQL injection
-            const { rows } = await db.query(
-                "SELECT * FROM games WHERE appid = $1",
-                [id]
-            );
+            const { rows } = await db.query("SELECT * FROM games WHERE appid = $1", [id]);
             return rows[0];
         },
 
@@ -125,10 +126,9 @@ export const resolvers = {
         // developer if the client requested games_developed in their query.
         // Name is destructured from parent to know which developer to fetch games for.
         games_developed: async ({ name }, _, { db }) => {
-            const { rows } = await db.query(
-                "SELECT * FROM games WHERE developer = $1",
-                [name]
-            );
+            const { rows } = await db.query("SELECT * FROM games WHERE developer = $1", [
+                name,
+            ]);
             return rows;
         },
     },
@@ -138,18 +138,17 @@ export const resolvers = {
         // Publisher object e.g. { name: "Valve" }, passed down automatically
         // by GraphQL after the publishers() resolver runs.
         games_published: async ({ name }, _, { db }) => {
-            const { rows } = await db.query(
-                "SELECT * FROM games WHERE publisher = $1",
-                [name]
-            );
+            const { rows } = await db.query("SELECT * FROM games WHERE publisher = $1", [
+                name,
+            ]);
             return rows;
         },
     },
 
     Mutation: {
         addGame: async (_, args, { db }) => {
-            const { name, developer, publisher, genres, price, release_date } =
-                args;
+            if (!user) throw new Error("Unauthorized");
+            const { name, developer, publisher, genres, price, release_date } = args;
             const { rows } = await db.query(
                 // $1-$6 map positionally to the array values below
                 "INSERT INTO games (name, developer, publisher, genres, price, release_date) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
@@ -160,15 +159,9 @@ export const resolvers = {
 
         // args contains appid to identify the game, plus any fields to update
         updateGame: async (_, args, { db }) => {
-            const {
-                appid,
-                name,
-                developer,
-                publisher,
-                genres,
-                price,
-                release_date,
-            } = args;
+            if (!user) throw new Error("Unauthorized");
+            const { appid, name, developer, publisher, genres, price, release_date } =
+                args;
             const { rows } = await db.query(
                 // $1-$6 are the new values, $7 is the appid used to find the row
                 "UPDATE games SET name=$1, developer=$2, publisher=$3, genres=$4, price=$5, release_date=$6 WHERE appid=$7 RETURNING *",
@@ -178,11 +171,44 @@ export const resolvers = {
         },
 
         deleteGame: async (_, { appid }, { db }) => {
+            if (!user) throw new Error("Unauthorized");
             const { rows } = await db.query(
                 "DELETE FROM games WHERE appid=$1 RETURNING *",
                 [appid]
             );
             return rows[0];
+        },
+
+        // AUTH
+        register: async (_, { username, password }, { db }) => {
+            const hashed = await bcrypt.hash(password, 10);
+            await db.query("INSERT INTO users (username, password) VALUES ($1, $2)", [
+                username,
+                hashed,
+            ]);
+            //
+            if (!username)
+                throw new GraphQLError("Username already taken, please choose another", {
+                    extensions: { code: "BAD_USER_INPUT" },
+                });
+            return "User registered successfully";
+        },
+
+        login: async (_, { username, password }, { db }) => {
+            const { rows } = await db.query("SELECT * FROM users WHERE username = $1", [
+                username,
+            ]);
+            const user = rows[0];
+            // If matching username is not found, or password is invalid, return custom error.
+            if (!user || !(await bcrypt.compare(password, user.password))) {
+                throw new GraphQLError("Invalid username or password", {
+                    extensions: { code: "UNAUTHENTICATED" },
+                });
+            }
+            const token = jwt.sign({ username }, process.env.JWT_SECRET, {
+                expiresIn: "1h",
+            });
+            return { token };
         },
     },
 };

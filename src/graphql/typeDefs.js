@@ -62,6 +62,11 @@ type GameConnection {
     publisher(name: String!): Publisher
   }
 
+  """Returned after a successful register or login"""
+  type AuthPayload {
+  token: String!
+  }
+
 """
 Available write operations.
 All mutations require a valid JWT (TODO) in the Authorization header.
@@ -90,5 +95,11 @@ All mutations require a valid JWT (TODO) in the Authorization header.
 
     """Delete a game by its appid."""
     deleteGame(appid: ID!): Game
+
+    """Register a new user. Returns a JWT token on success."""
+    register(username: String!, password: String!): AuthPayload
+
+    """Login and receive a JWT token on success."""
+    login(username: String!, password: String!): AuthPayload
   }
 `;

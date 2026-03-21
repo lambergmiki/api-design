@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { ApolloServer } from "@apollo/server";
 import { startStandaloneServer } from "@apollo/server/standalone";
+import jwt from "jsonwebtoken";
 
 import { dbClient } from "./db/client.js";
 import { typeDefs } from "./graphql/typeDefs.js";
@@ -18,8 +19,19 @@ async function startServer() {
     //  3. prepares your app to handle incoming requests
     const { url } = await startStandaloneServer(server, {
         listen: { port: Number(process.env.APP_PORT) || 4000 },
-        context: async () => ({
+        context: async ({ req }) => ({
             db: dbClient, // Database injected as context
+            // Extract and verify JWT from Auth header
+            user: () => {
+                const auth = req.headers.authorization || "";
+                const token = auth.replace("Bearer ", "");
+                if (!token) return null;
+                try {
+                    return jwt.verify(token, process.env.JWT_SECRET);
+                } catch {
+                    return null;
+                }
+            },
         }),
     });
 

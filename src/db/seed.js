@@ -2,9 +2,13 @@ import "dotenv/config"; // for local development
 import { dbClient } from "./client.js";
 import { importFromCsv } from "../services/importService.js";
 import { ensureGamesTable } from "../repositories/gamesRepository.js";
+import { ensureUsersTable } from "../repositories/usersRepository.js";
 
 async function run() {
     await dbClient.connect();
+
+    // Ensure users table exists
+    await ensureUsersTable(dbClient);
 
     // Ensure schema exists (table format) CHECK #1
     await ensureGamesTable(dbClient);
