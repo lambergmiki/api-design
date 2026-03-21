@@ -4,9 +4,12 @@
     "type": "module",
     "main": "index.js",
     "scripts": {
-        "apollo": "nodemon --env-file=.env.local src/index.js",
         "check": "prettier --check .",
-        "format": "prettier --write ."
+        "format": "prettier --write .",
+        "dev": "docker compose --env-file .env.local up --build -d",
+        "dev:down": "docker compose --env-file .env.local down",
+        "prod": "docker compose -f docker-compose.prod.yaml up --build -d",
+        "prod:down": "docker compose -f docker-compose.prod.yaml down"
     },
     "devDependencies": {
         "dotenv": "^17.3.1",
@@ -15,8 +18,10 @@
     },
     "dependencies": {
         "@apollo/server": "^5.4.0",
+        "bcrypt": "^6.0.0",
         "csv-parser": "^3.2.0",
         "graphql": "^16.12.0",
+        "jsonwebtoken": "^9.0.3",
         "pg": "^8.18.0"
     },
     "repository": {

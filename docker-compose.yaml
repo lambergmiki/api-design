@@ -1,9 +1,9 @@
 services:
     postgres:
         image: postgres:16
-        env_file: .env
+        env_file: .env.local
         ports:
-            - "5434:5432" # optional, allow dev access to the db from outside the container via port 5434
+            - "5434:5432" # optional, allow access to the db from outside the container via port 5434
         volumes:
             - pg_data:/var/lib/postgresql/data # persist data to survive container restarts
         restart: unless-stopped
@@ -12,9 +12,9 @@ services:
         build: .
         volumes:
             - ./data:/app/data
-        env_file: .env
+        env_file: .env.local
         ports:
-            - "4000:4000"
+            - "${APP_PORT}:${APP_PORT}"
         depends_on:
             - postgres
         restart: unless-stopped
