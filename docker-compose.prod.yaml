@@ -9,7 +9,7 @@ services:
             interval: 3s
             retries: 10
 
-                app:
+    app:
         build: .
         volumes:
             - ./data:/app/data
