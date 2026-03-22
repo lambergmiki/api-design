@@ -1,6 +1,11 @@
 /**
- * Ensures the users table exists in the database.
- * @param {Object} client
+ * @file Repository for user-related database operations.
+ */
+
+/**
+ * Ensures the users table exists in the database, otherwise it creates it.
+ * @param {object} client - The database client
+ * @returns {Promise<void>}
  */
 export async function ensureUsersTable(client) {
     await client.query(`

@@ -1,9 +1,20 @@
+/**
+ * @file Database seeding script.
+ * Ensures the schema exists and populates the database with data from data/steam.csv.
+ *
+ * Skips import if data already exists.
+ * Runs automatically by start.sh on container startup.
+ */
 import "dotenv/config"; // for local development
 import { dbClient } from "./client.js";
 import { importFromCsv } from "../services/importService.js";
 import { ensureGamesTable } from "../repositories/gamesRepository.js";
 import { ensureUsersTable } from "../repositories/usersRepository.js";
 
+/**
+ * Ensures tables exist and imports CSV data if the games table is empty.
+ * @returns {Promise<void>}
+ */
 async function run() {
     await dbClient.connect();
 

@@ -1,3 +1,7 @@
+/**
+ * @file Entry point for the Apollo Server.
+ * Initialises the GraphQL server with schema, resolvers, and context.
+ */
 import "dotenv/config";
 import { ApolloServer } from "@apollo/server";
 import { startStandaloneServer } from "@apollo/server/standalone";
@@ -6,6 +10,10 @@ import { dbClient } from "./db/client.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
 
+/**
+ * Initialises and starts the Apollo Server.
+ * @returns {Promise<void>}
+ */
 async function startServer() {
     const server = new ApolloServer({
         typeDefs, // schema
@@ -22,6 +30,8 @@ async function startServer() {
         listen: { port: Number(process.env.APP_PORT) || 4000 },
         context: async ({ req }) => ({
             db: dbClient,
+            // user is a lazy function — it's only called inside requireAuth,
+            // so JWT verification only runs on protected mutations for performance reasons
             user: () => extractUser(req),
         }),
     });

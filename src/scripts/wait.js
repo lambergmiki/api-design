@@ -12,7 +12,6 @@ import { Client } from "pg";
  * retrying once per second up to 10 times.
  * Exits with code 0 on success, code 1 on timeout.
  */
-
 async function waitForDb() {
     const client = new Client({
         user: process.env.DB_USER,

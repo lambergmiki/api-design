@@ -6,7 +6,8 @@
 
  * Ensure that a Postgres database with a table named 'games' exists,
  * otherwise it is created.
- * @param {Object} client
+ * @param {Object} client - The database client
+ * @returns {Promise<void>}
  */
 
 export async function ensureGamesTable(client) {
@@ -36,8 +37,9 @@ export async function ensureGamesTable(client) {
 
 /**
  * Insert game data in batches to not overload memory.
- * @param {*} client
- * @param {*} rows
+ * @param {object} client - The database client
+ * @param {object[]} rows - Array of game objects to insert
+ * @returns {Promise<void>}
  */
 export async function insertGamesBatch(client, rows) {
     const columns = 18;

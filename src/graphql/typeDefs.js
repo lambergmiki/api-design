@@ -1,4 +1,11 @@
 /**
+ * @file GraphQL schema definition.
+ * Defines all types, queries, and mutations available in the API.
+ * Schema descriptions (triple-quoted strings) are visible in the Apollo Sandbox
+ * and serve as API documentation.
+ */
+
+/**
  * A schema is a collection of type definitions (hence "typeDefs")
  * that together define the "shape" of queries that are executed against
  * your data.
