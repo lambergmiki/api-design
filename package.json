@@ -7,9 +7,9 @@
         "check": "prettier --check .",
         "format": "prettier --write .",
         "dev": "docker compose --env-file .env.local up --build -d",
-        "dev:down": "docker compose --env-file .env.local down",
+        "dev:down": "docker compose --env-file .env.local down --volumes",
         "prod": "docker compose -f docker-compose.prod.yaml up --build -d",
-        "prod:down": "docker compose -f docker-compose.prod.yaml down"
+        "prod:down": "docker compose -f docker-compose.prod.yaml down --volumes"
     },
     "devDependencies": {
         "dotenv": "^17.3.1",

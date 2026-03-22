@@ -30,12 +30,6 @@ logs/
 *.dump
 
 # =========================
-# Dataset / CSV files
-# =========================
-data/
-*.csv
-
-# =========================
 # Coverage (if I add testing later)
 # =========================
 coverage/

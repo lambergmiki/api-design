@@ -1,87 +1,157 @@
 # API Design Assignment
 
-## Project Name
-
-*Replace with the name of your API project.*
+## SteamDB GraphQL API
 
 ## Objective
 
-Design and develop a robust, well-documented API (REST or GraphQL) that allows users to retrieve and manage information from a dataset of your choice. The API must include JWT authentication, automated testing via Postman/Newman in a CI/CD pipeline, and be publicly deployed.
+A GraphQL API serving a dataset of ~27,000 videogames from the Steam platform. The API allows users to query three main resources:
 
-Choose a dataset (10000+ data points) that interests you — it should include at least one primary CRUD resource and two additional read-only resources. Sources like [Kaggle](https://www.kaggle.com/datasets), public APIs, or CSV files work well. Pick something you find interesting, as you will reuse this API in the next assignment (WT dashboard).
+1. `game`
+2. `developer`
+3. `publisher`
 
-*Describe your API in a few sentences: what dataset does it serve, what are its main resources, and what can users do with it?*
+and perform CRUD operations on the `game` resource. Built with [Node.js](https://nodejs.org/en), [Apollo Server](https://www.apollographql.com/docs/apollo-server), and [PostgreSQL](https://www.postgresql.org/).
+
+Queryable via the Apollo Sandbox or via curl/Postman.
 
 ## Implementation Type
 
-*Specify: REST or GraphQL*
+GraphQL
 
 ## Links and Testing
 
 | | URL / File |
 |---|---|
-| **Production API** | *...* |
-| **API Documentation** | *...* |
-| **GraphQL Playground** (GraphQL only) | *...* |
-| **Postman Collection** | `*.postman_collection.json` |
-| **Production Environment** | `production.postman_environment.json` |
+| **Production API** | https://cu3063.camp.lnu.se/graphql |
+| **GraphQL Playground** | https://cu3063.camp.lnu.se/graphql |
+| **Postman Collection** | `postman/SteamDB_API.postman_collection.json` |
+| **Production Environment** | `postman/production.postman_environment.json` |
 
-**Examiner can verify tests in one of the following ways:**
+**The examiner can verify tests in one of the following ways:**
 
-1. **CI/CD pipeline** — check the pipeline output in GitLab for test results.
+1. ~~**CI/CD pipeline** — check the pipeline output in GitLab for test results.~~ Not (yet) implemented.
 2. **Run manually** — no setup needed:
+   ```bash
+   newman run postman/SteamDB_API.postman_collection.json -e postman/production.postman_environment.json --verbose --insecure
    ```
-   npx newman run <collection.json> -e production.postman_environment.json
-   ```
+`--verbose` — prints detailed output, including the response body of each request (necessary to see GraphQL errors), instead of just a summary at the end.
+
+`--insecure` — skips SSL certificate verification. Necessary because the VM's (Cumulus) certificate is self-signed or not fully trusted.
 
 ## Dataset
 
-*Describe the dataset you chose:*
-
 | Field | Description |
 |---|---|
-| **Dataset source** | *e.g. Kaggle, public API, CSV, etc.* |
-| **Primary resource (CRUD)** | *e.g. Movies (id, title, release_year, genre, description)* |
-| **Secondary resource 1 (read-only)** | *e.g. Actors (id, name, movies_played)* |
-| **Secondary resource 2 (read-only)** | *e.g. Ratings (id, text, movie)* |
+| **Dataset source** | [Kaggle — Steam Games Dataset by Nik Davis](https://www.kaggle.com/datasets/nikdavis/steam-store-games) |
+| **Size** | ~27,000 rows |
+| **Primary resource (CRUD)** | Game (appid, developer, genres, name, price, publisher, release_date) |
+| **Secondary resource 1 (read-only)** | Developer (games_developed, name) |
+| **Secondary resource 2 (read-only)** | Publisher (games_published, name) |
+
+## Configuration
+
+Copy `.env.example` to `.env` and fill in the required values:
+
+```bash
+cp .env.example .env
+```
+
+`DB_*` variables are used by the Node.js app to connect to PostgreSQL.
+
+`POSTGRES_*` variables are used by the PostgreSQL Docker image to create the superuser and database on first initialization. They can share the same values as their `DB_*` counterparts.
+
+| Variable | Description | Default |
+|---|---|---|
+| `DB_USER` | PostgreSQL username | |
+| `DB_HOST` | PostgreSQL host | `postgres` |
+| `DB_NAME` | PostgreSQL database name | |
+| `DB_PASSWORD` | PostgreSQL password | |
+| `DB_PORT` | PostgreSQL port | `5432` |
+| `APP_PORT` | Apollo Server port | `4000` |
+| `CSV_PATH` | Path to the Steam dataset CSV | `data/steam.csv` |
+| `POSTGRES_USER` | PostgreSQL superuser (used by Docker) | |
+| `POSTGRES_PASSWORD` | PostgreSQL superuser password (used by Docker) | |
+| `POSTGRES_DB` | PostgreSQL database name (used by Docker) | |
+| `JWT_SECRET` | Secret key for signing JWT tokens | |
+
+## Running the Application
+
+Running the application is very simple, all installs, including the *seed script* have been automated and run on startup. No manual seeding script is required.
+
+### Using Docker Compose (recommended)
+
+```bash
+docker compose up --build -d
+```
+
+This starts both the app and PostgreSQL, seeds the database, and launches the Apollo Server.
+
+### NPM scripts
+
+| Script | Description |
+|---|---|
+| `npm run dev` | Start locally with Docker Compose using `.env.local` |
+| `npm run dev:down` | Stop and remove local containers and volumes |
+| `npm run prod` | Start production with Docker Compose using `.env` |
+| `npm run prod:down` | Stop and remove production containers and volumes |
 
 
 ## Design Decisions
 
 ### Authentication
 
-*Describe your JWT authentication solution. Why did you choose this approach? What alternatives exist, and what are their trade-offs?*
+[JWT](https://github.com/auth0/node-jsonwebtoken) was chosen as it was explicitly requested in [issue #3](https://gitlab.lnu.se/1dv027/student/ml227cr/assignment-api-design/-/issues/3).
+The client registers an account (simple username and password) and receives a token upon login. That token is then included in the `Authorization` header as `Bearer <token>` for all write operations. I never considered another solution, let's say session-based auth, because it is more difficult to implement and there was no requirement to invalidate tokens. Additionally, for this simple "API sandbox" application with no critical user data (e.g. e-mail, phone numbers etc.) a JWT as auth was an easy call.
 
 ### API Design
 
-**REST students:**
-- *How did you implement HATEOAS? How does it improve API discoverability?*
-- *How did you structure your resource URLs and use HTTP methods/status codes?*
+The schema is built around three types: `Game`, `Developer`, and `Publisher`. `Developer` and `Publisher` are read-only and derived from the games table — they include nested `games_developed` and `games_published` fields respectively, which return a list of `Game` objects. This allows clients to fetch a developer or publisher and all their games in a single query.
 
-**GraphQL students:**
-- *How did you design your schema (types, queries, mutations)?*
-- *How did you implement nested queries? How does the single-endpoint approach affect your design?*
+Pagination is implemented on the `games` query via a `GameConnection` wrapper type that returns `games`, `totalCount`, `limit`, and `offset`. `Limit` and `offset` are optional parameters and as such they have default values.
+
+All queries and mutations are served from the single `/graphql` endpoint.
 
 ### Error Handling
 
-*How does your API handle errors? Describe the format and consistency of your error responses.*
+The API follows standard GraphQL error handling — all responses return HTTP 200, with errors communicated in the `errors` array of the response body. Each error includes a `message` and an `extensions.code` field (e.g. `UNAUTHENTICATED`, `BAD_REQUEST`). [Some are provided by Apollo Server](https://www.apollographql.com/docs/apollo-server/data/errors#built-in-error-codes), some are custom errors designed to simulate standard HTTP error codes such as `400 Bad Request`, `401 Unauthorized` and `404 Not Found` as specified in issues [#3](https://gitlab.lnu.se/1dv027/student/ml227cr/assignment-api-design/-/issues/3) and [#4](https://gitlab.lnu.se/1dv027/student/ml227cr/assignment-api-design/-/issues/4).
 
-## Core Technologies Used
+Write operations (mutations) that require authentication return the equivalent of `401 Unauthorized` if no valid JWT is provided in the `Authorization` header, as specified in the aforementioned issues.
 
-*List the technologies you chose and briefly explain why:*
+## Core Technologies
 
+| Technology | Reason |
+|---|---|
+| **Apollo Server** | Modern, well-documented GraphQL server with built-in sandbox |
+| **Node.js** | Familiar |
+| **PostgreSQL** | Wanted to learn relational databases; widely used |
+| **pg** | PostgreSQL client for Node.js |
+| **Docker & Docker Compose** | Familiar, containerized deployment |
+| **Nginx** | Reverse proxy on the VM, handles SSL via Certbot |
+| **jsonwebtoken** | Familiar, popular JWT solution |
+| **bcrypt** | Familiar, popular password hashing solution |
+| **csv-parser** | Familiar, zero-dependency CSV-parser |
+| **graphql** | Required peer dependency for Apollo Server |
 
 ## Reflection
 
-*What was hard? What did you learn? What would you do differently?*
+This was such a large assignment, I kind of wish it had been an group exercise. Working with large datasets and an API design has been very fun, but also exhausting because the project itself includes so many things that add up:
+* Documentation
+* Authentication/Authorization solutions
+* Schema and infrastructure design
+* Deployment
+* ... and more
+
+And naturally, as always, I wish there'd be some kind of group session to compare each others' implementations. Especially with GraphQL seeing as it was my first encounter with the tech.
 
 ## Acknowledgements
 
-*Resources, attributions, or shoutouts.*
+Big thank you to Nik Davis for the clean dataset provided for free on Kaggle — it was very easy to work with. Equally big thank you to FreeCodeCamp for excellent guides on PostgreSQL and relational databases. Big thanks to the Apollo team for great documentation on typeDefs and resolvers.
 
 ## Requirements
 
-See [all requirements in Issues](../../issues/). Close issues as you implement them. Create additional issues for any custom functionality. See [TESTING.md](TESTING.md) for detailed testing requirements.
+See [all requirements in Issues](https://gitlab.lnu.se/1dv027/student/ml227cr/assignment-api-design/-/issues?sort=created_date&state=all&first_page_size=20). Close issues as you implement them.
+
+TODO: ISSUES TO BE CLOSED.
 
 ### Functional Requirements — Common
 
@@ -92,13 +162,6 @@ See [all requirements in Issues](../../issues/). Close issues as you implement t
 | JWT authentication for write operations | [#3](../../issues/3) | :white_large_square: |
 | Error handling (400, 401, 404 with consistent format) | [#4](../../issues/4) | :white_large_square: |
 | Filtering and pagination for large result sets | [#17](../../issues/17) | :white_large_square: |
-
-### Functional Requirements — REST
-
-| Requirement | Issue | Status |
-|---|---|---|
-| RESTful endpoints with proper HTTP methods and status codes | [#12](../../issues/12) | :white_large_square: |
-| HATEOAS (hypermedia links in responses) | [#13](../../issues/13) | :white_large_square: |
 
 ### Functional Requirements — GraphQL
 
@@ -119,5 +182,3 @@ See [all requirements in Issues](../../issues/). Close issues as you implement t
 | Code quality (consistent standard, modular, documented) | [#10](../../issues/10) | :white_large_square: |
 | Deployed and publicly accessible | [#9](../../issues/9) | :white_large_square: |
 | Peer review reflection submitted on merge request | [#11](../../issues/11) | :white_large_square: |
-
-
