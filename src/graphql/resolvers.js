@@ -1,7 +1,8 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import { GraphQLError } from "graphql"; // for custom errors
+import { GraphQLError } from "graphql";
 import { assertUsernameAvailable, requireAuth } from "../utils/auth.js";
+import { assertInteger, assertFound, assertNotEmpty } from "../utils/validate.js";
 
 /**
  * Resolvers define how to fetch the types defined in your schema.
@@ -108,10 +109,14 @@ export const resolvers = {
          * @returns {object|undefined} The matching game row, or undefined if not found
          */
         game: async (_, { id }, { db }) => {
+            assertInteger(id, "appid");
             // $1 is a positional placeholder — pg maps it to the first value in
             // the array [id], keeping the query and values separate to prevent
             // SQL injection
             const { rows } = await db.query("SELECT * FROM games WHERE appid = $1", [id]);
+
+            assertFound(rows[0], "Game with appid", id);
+
             return rows[0];
         },
 
@@ -120,6 +125,9 @@ export const resolvers = {
                 "SELECT DISTINCT developer AS name FROM games WHERE developer = $1",
                 [name]
             );
+
+            assertFound(rows[0], "Developer", name);
+
             return rows[0];
         },
 
@@ -128,6 +136,9 @@ export const resolvers = {
                 "SELECT DISTINCT publisher AS name FROM games WHERE publisher = $1",
                 [name]
             );
+
+            assertFound(rows[0], "Publisher", name);
+
             return rows[0];
         },
     },
@@ -161,6 +172,8 @@ export const resolvers = {
         addGame: async (_, args, { db, user }) => {
             requireAuth(user);
 
+            assertNotEmpty(args.name, "Name");
+
             const { name, developer, publisher, genres, price, release_date } = args;
             const { rows } = await db.query(
                 // $1-$6 map positionally to the array values below
@@ -173,6 +186,7 @@ export const resolvers = {
         // args contains appid to identify the game, plus any fields to update
         updateGame: async (_, args, { db, user }) => {
             requireAuth(user);
+            assertInteger(args.appid, "appid");
 
             const { appid, name, developer, publisher, genres, price, release_date } =
                 args;
@@ -181,21 +195,33 @@ export const resolvers = {
                 "UPDATE games SET name=$1, developer=$2, publisher=$3, genres=$4, price=$5, release_date=$6 WHERE appid=$7 RETURNING *",
                 [name, developer, publisher, genres, price, release_date, appid]
             );
+
+            // Check if resource was found, or throw error
+            assertFound(rows[0], "Game with appid", args.appid);
+
             return rows[0];
         },
 
         deleteGame: async (_, { appid }, { db, user }) => {
             requireAuth(user);
+            assertInteger(appid, "appid");
 
             const { rows } = await db.query(
                 "DELETE FROM games WHERE appid=$1 RETURNING *",
                 [appid]
             );
+
+            // Check if resource was found, or throw error
+            assertFound(rows[0], "Game with appid", appid);
+
             return rows[0];
         },
 
         // AUTH
         register: async (_, { username, password }, { db }) => {
+            assertNotEmpty(username, "Username");
+            assertNotEmpty(password, "Password");
+
             await assertUsernameAvailable(db, username);
 
             const hashed = await bcrypt.hash(password, 10);
@@ -208,6 +234,9 @@ export const resolvers = {
         },
 
         login: async (_, { username, password }, { db }) => {
+            assertNotEmpty(username, "Username");
+            assertNotEmpty(password, "Password");
+
             const { rows } = await db.query("SELECT * FROM users WHERE username = $1", [
                 username,
             ]);

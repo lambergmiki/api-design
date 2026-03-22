@@ -5,9 +5,9 @@ import { GraphQLError } from "graphql";
  * Extracts and verifies a JWT from the Authorization header.
  * Returns the decoded token payload, or null if missing or invalid.
  *
- * Auth-protected resolvers call requireAuth(user) which invokes user()
- * and throws UNAUTHENTICATED if the result is null.
+ * Auth-protected resolvers call requireAuth(user) which invokes user().
  * @param {object} req - The incoming request object
+ * @returns {object|null} Decoded JWT payload, or null if missing or invalid
  */
 export function extractUser(req) {
     const auth = req.headers.authorization || "";
@@ -22,9 +22,9 @@ export function extractUser(req) {
 
 /**
  * Checks if a username already exists in the database.
- * Throws BAD_USER_INPUT if it does.
  * @param {object} db - The database client from context
  * @param {string} username - The username to check
+ * @throws {GraphQLError} If the username is already taken
  */
 export async function assertUsernameAvailable(db, username) {
     const existing = await db.query("SELECT id FROM users WHERE username = $1", [
@@ -38,11 +38,10 @@ export async function assertUsernameAvailable(db, username) {
 
 /**
  * Enforces JWT authentication for protected mutations (e.g. addGame, updateGame, deleteGame).
- * Invokes the lazy user function from context and throws if no valid
- * token was provided.
- *
+ * Invokes the lazy user function from context and throws if no valid token was provided.
  * @param {Function} userFn - The lazy user function from context: () => extractUser(req)
  * @returns {object} Decoded JWT payload if authentication succeeds
+ * @throws {GraphQLError} If the user is not authenticated
  */
 export function requireAuth(userFn) {
     const user = userFn();
