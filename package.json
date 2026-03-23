@@ -6,10 +6,10 @@
     "scripts": {
         "check": "prettier --check .",
         "format": "prettier --write .",
-        "dev": "docker compose --env-file .env.local up --build -d",
+        "dev": "docker compose --env-file .env.local -f docker-compose.yaml up --build -d",
         "dev:down": "docker compose --env-file .env.local down --volumes",
-        "prod": "docker compose -f docker-compose.prod.yaml up --build -d",
-        "prod:down": "docker compose -f docker-compose.prod.yaml down --volumes"
+        "prod": "docker compose --env-file .env -f docker-compose.prod.yaml up --build -d",
+        "prod:down": "docker compose --env-file .env -f docker-compose.prod.yaml down --volumes"
     },
     "devDependencies": {
         "dotenv": "^17.3.1",
