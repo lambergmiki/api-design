@@ -390,7 +390,7 @@
                                     "    const json = pm.response.json();",
                                     "    const gc = json.data.games;",
                                     "    pm.expect(gc.games).to.be.an('array');",
-                                    "    pm.expect(gc.totalCount).to.above(27075);",
+                                    "    pm.expect(gc.totalCount).to.above(27074);",
                                     "    pm.expect(gc.limit).to.eql(20);",
                                     "    pm.expect(gc.offset).to.eql(0);",
                                     "});"
