@@ -1,219 +1,44 @@
 {
     "info": {
-        "_postman_id": "aa371b04-486d-4d52-9a2d-174192693ba5",
-        "name": "SteamDB_API",
-        "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you're ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+        "_postman_id": "f6815222-5501-4b0e-8961-c6714d55a92b",
+        "name": "SteamDB API",
+        "description": "# SteamDB GraphQL API — Full Test Suite\n\nFull test suite for the SteamDB GraphQL API. Covers all queries and mutations with positive and negative scenarios. Tests are sequenced: **register → login → CRUD → cleanup**.\n\nAll requests target the single GraphQL endpoint `{{baseUrl}}/graphql` using the `POST` method. The `baseUrl` environment variable must be set before running the collection.\n\n---\n\n## Table of Contents\n\n- [Authentication](#authentication)\n    \n- [Folder: Auth](#folder-auth)\n    \n    - [Register - success](#register---success)\n        \n    - [Register - duplicate username](#register---duplicate-username)\n        \n    - [Register - empty username](#register---empty-username)\n        \n    - [Register - empty password](#register---empty-password)\n        \n    - [Login - success](#login---success)\n        \n    - [Login - wrong password](#login---wrong-password)\n        \n    - [Login - non-existent user](#login---non-existent-user)\n        \n    - [Login - empty username](#login---empty-username)\n        \n- [Folder: Queries](#folder-queries)\n    \n    - [games - success with pagination](#games---success-with-pagination)\n        \n    - [games - no genre filter](#games---no-genre-filter)\n        \n    - [game - success](#game---success)\n        \n    - [game - not found](#game---not-found)\n        \n    - [game - invalid appid](#game---invalid-appid)\n        \n    - [developer - success](#developer---success)\n        \n    - [developer - not found](#developer---not-found)\n        \n    - [publisher - success](#publisher---success)\n        \n    - [publisher - not found](#publisher---not-found)\n        \n- [Folder: Mutations](#folder-mutations)\n    \n    - [addGame - unauthenticated](#addgame---unauthenticated)\n        \n    - [addGame - success](#addgame---success)\n        \n    - [addGame - empty name](#addgame---empty-name)\n        \n    - [updateGame - unauthenticated](#updategame---unauthenticated)\n        \n    - [updateGame - invalid appid](#updategame---invalid-appid)\n        \n    - [updateGame - not found](#updategame---not-found)\n        \n    - [updateGame - success](#updategame---success)\n        \n    - [deleteGame - unauthenticated](#deletegame---unauthenticated)\n        \n    - [deleteGame - invalid appid](#deletegame---invalid-appid)\n        \n    - [deleteGame - success](#deletegame---success)\n        \n    - [deleteGame - already deleted](#deletegame---already-deleted)\n        \n- [Environment Variables](#environment-variables)\n    \n- [Error Codes Reference](#error-codes-reference)\n    \n\n---\n\n## Authentication\n\nNo collection-level authentication is configured. Authentication is handled per-request via the `Authorization` header using a **Bearer JWT token**.\n\nThe token is obtained by running the **Login - success** request, which automatically stores the JWT in the `token` environment variable. All mutation requests that require authentication include the header:\n\n```\nAuthorization: Bearer {{token}}\n\n ```\n\nThe `Register - success` request generates a random username and stores it along with the password in environment variables before executing, ensuring test isolation across runs.\n\n---\n\n## Folder: Auth\n\nContains all registration and login test cases. This folder must be run first, as it populates the `username`, `password`, and `token` environment variables used by subsequent requests.\n\n---\n\n### Register - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nRegisters a new user. A pre-request script generates a random username to avoid conflicts across runs and stores both `username` and `password` in the environment.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation Register($username: String!, $password: String!) {\n  register(username: $username, password: $password)\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"username\": \"{{username}}\", \"password\": \"{{password}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.register` is a string containing `\"registered\"`.\n\n---\n\n### Register - duplicate username\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to register again with the same username set by the previous request.\n\n**GraphQL Mutation:** Same as Register - success.\n\n**Variables:**\n\n``` json\n{ \"username\": \"{{username}}\", \"password\": \"{{password}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_USER_INPUT`.\n\n---\n\n### Register - empty username\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to register with an empty username string.\n\n**Variables:**\n\n``` json\n{ \"username\": \"\", \"password\": \"TestPassword123!\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### Register - empty password\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to register with an empty password string.\n\n**Variables:**\n\n``` json\n{ \"username\": \"{{username}}\", \"password\": \"\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### Login - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nLogs in with the credentials created by Register - success. On success, the JWT token is extracted from the response and stored in the `token` environment variable for use by authenticated mutation requests.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password) {\n    token\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"username\": \"{{username}}\", \"password\": \"{{password}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.login.token` is a string (JWT). The token is saved to `{{token}}`.\n\n---\n\n### Login - wrong password\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts login with a hardcoded wrong password.\n\n**Variables:**\n\n``` json\n{ \"username\": \"{{username}}\", \"password\": \"wrongpassword\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `UNAUTHENTICATED`.\n\n---\n\n### Login - non-existent user\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts login with a username that does not exist in the system.\n\n**Variables:**\n\n``` json\n{ \"username\": \"no_such_user_xyz\", \"password\": \"irrelevant\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `UNAUTHENTICATED`.\n\n---\n\n### Login - empty username\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts login with an empty username string.\n\n**Variables:**\n\n``` json\n{ \"username\": \"\", \"password\": \"TestPassword123!\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n## Folder: Queries\n\nContains all read-only GraphQL query test cases. No authentication is required for any query in this folder.\n\n---\n\n### games - success with pagination\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nFetches a paginated list of games filtered by genre.\n\n**GraphQL Query:**\n\n``` graphql\nquery Games($genre: String, $limit: Int, $offset: Int) {\n  games(genre: $genre, limit: $limit, offset: $offset) {\n    games { appid name developer publisher genres price release_date }\n    totalCount\n    limit\n    offset\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"genre\": \"Action\", \"limit\": 10, \"offset\": 0 }\n\n ```\n\n**Expected response:** HTTP 200. `data.games.games` is an array. `totalCount` is a number. `limit` equals `10`, `offset` equals `0`.\n\n---\n\n### games - no genre filter\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nFetches games without applying a genre filter.\n\n**GraphQL Query:**\n\n``` graphql\nquery Games($limit: Int, $offset: Int) {\n  games(limit: $limit, offset: $offset) {\n    games { appid name }\n    totalCount limit offset\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"limit\": 5, \"offset\": 0 }\n\n ```\n\n**Expected response:** HTTP 200. `data.games.games` is a non-empty array.\n\n---\n\n### game - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nFetches a single game by its numeric `appid`.\n\n**GraphQL Query:**\n\n``` graphql\nquery Game($id: ID!) {\n  game(id: $id) {\n    appid name developer publisher genres price release_date\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"id\": \"10\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.game` is not null. `data.game.appid` equals `\"10\"`.\n\n---\n\n### game - not found\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nRequests a game with an appid that does not exist.\n\n**Variables:**\n\n``` json\n{ \"id\": \"999999999\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `NOT_FOUND`.\n\n---\n\n### game - invalid appid\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nRequests a game with a non-integer appid string.\n\n**Variables:**\n\n``` json\n{ \"id\": \"abc\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### developer - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nFetches a developer by name along with their list of developed games.\n\n**GraphQL Query:**\n\n``` graphql\nquery Developer($name: String!) {\n  developer(name: $name) {\n    name\n    games_developed { name price }\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"name\": \"Valve\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.developer` is not null. `data.developer.games_developed` is an array.\n\n---\n\n### developer - not found\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nRequests a developer that does not exist.\n\n**Variables:**\n\n``` json\n{ \"name\": \"NoSuchDeveloperXYZ\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `NOT_FOUND`.\n\n---\n\n### publisher - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nFetches a publisher by name along with their list of published games.\n\n**GraphQL Query:**\n\n``` graphql\nquery Publisher($name: String!) {\n  publisher(name: $name) {\n    name\n    games_published { name price }\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"name\": \"Valve\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.publisher` is not null. `data.publisher.games_published` is an array.\n\n---\n\n### publisher - not found\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nRequests a publisher that does not exist.\n\n**Variables:**\n\n``` json\n{ \"name\": \"NoSuchPublisherXYZ\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `NOT_FOUND`.\n\n---\n\n## Folder: Mutations\n\nContains all write operation test cases: `addGame`, `updateGame`, and `deleteGame`. Authenticated requests require `Authorization: Bearer {{token}}` in the header. The `token` variable is populated by the **Login - success** request in the Auth folder.\n\nThe `addGame - success` request stores the newly created game's `appid` in the `createdAppid` environment variable, which is then used by subsequent update and delete requests.\n\n---\n\n### addGame - unauthenticated\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to add a game without providing an Authorization header.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation AddGame($name: String!) {\n  addGame(name: $name) { appid name }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"name\": \"Unauthorized Game\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `UNAUTHENTICATED`.\n\n---\n\n### addGame - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nCreates a new game with full details. On success, the returned `appid` is stored in the `createdAppid` environment variable.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation AddGame(\n  $name: String!, $developer: String, $publisher: String,\n  $genres: String, $price: Float, $release_date: String\n) {\n  addGame(name: $name, developer: $developer, publisher: $publisher,\n          genres: $genres, price: $price, release_date: $release_date) {\n    appid name developer publisher genres price release_date\n  }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{\n  \"name\": \"Test Game Newman\",\n  \"developer\": \"Test Dev\",\n  \"publisher\": \"Test Pub\",\n  \"genres\": \"Action\",\n  \"price\": 9.99,\n  \"release_date\": \"2024-01-01\"\n}\n\n ```\n\n**Expected response:** HTTP 200. `data.addGame` is not null. `data.addGame.name` is a string. `createdAppid` is saved to the environment.\n\n---\n\n### addGame - empty name\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nAttempts to add a game with an empty name string.\n\n**Variables:**\n\n``` json\n{ \"name\": \"\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### updateGame - unauthenticated\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to update a game without providing an Authorization header.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation UpdateGame($appid: ID!, $name: String) {\n  updateGame(appid: $appid, name: $name) { appid name }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"appid\": \"{{createdAppid}}\", \"name\": \"Should Not Update\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `UNAUTHENTICATED`.\n\n---\n\n### updateGame - invalid appid\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nAttempts to update a game using a non-integer appid.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"abc\", \"name\": \"Test\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### updateGame - not found\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nAttempts to update a game that does not exist.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"999999999\", \"name\": \"Ghost Game\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `NOT_FOUND`.\n\n---\n\n### updateGame - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nUpdates the name of the game created by `addGame - success`.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"{{createdAppid}}\", \"name\": \"Updated Test Game\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.updateGame` is not null. `data.updateGame.name` equals `\"Updated Test Game\"`.\n\n---\n\n### deleteGame - unauthenticated\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Header:** `Content-Type: application/json`\n\nAttempts to delete a game without providing an Authorization header.\n\n**GraphQL Mutation:**\n\n``` graphql\nmutation DeleteGame($appid: ID!) {\n  deleteGame(appid: $appid) { appid name }\n}\n\n ```\n\n**Variables:**\n\n``` json\n{ \"appid\": \"{{createdAppid}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `UNAUTHENTICATED`.\n\n---\n\n### deleteGame - invalid appid\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nAttempts to delete a game using a non-integer appid.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"abc\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `BAD_REQUEST`.\n\n---\n\n### deleteGame - success\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nDeletes the game created by `addGame - success`. This is the cleanup step.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"{{createdAppid}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `data.deleteGame` is not null. `data.deleteGame.appid` matches `{{createdAppid}}`.\n\n---\n\n### deleteGame - already deleted\n\n**Method:** `POST`  \n**URL:** `{{baseUrl}}/graphql`  \n**Headers:** `Content-Type: application/json`, `Authorization: Bearer {{token}}`\n\nAttempts to delete the same game a second time after it has already been removed.\n\n**Variables:**\n\n``` json\n{ \"appid\": \"{{createdAppid}}\" }\n\n ```\n\n**Expected response:** HTTP 200. `errors[0].extensions.code` equals `NOT_FOUND`.\n\n---\n\n## Environment Variables\n\n| Variable | Set by | Description |\n| --- | --- | --- |\n| `baseUrl` | Environment (manual) | Base URL of the SteamDB API server |\n| `username` | Register - success (pre-request script) | Randomly generated test username |\n| `password` | Register - success (pre-request script) | Test password (`TestPassword123!`) |\n| `token` | Login - success (test script) | JWT Bearer token for authenticated requests |\n| `createdAppid` | addGame - success (test script) | Appid of the game created during the test run |\n\n---\n\n## Error Codes Reference\n\n| Code | Meaning |\n| --- | --- |\n| `BAD_REQUEST` | Invalid or missing input (e.g. empty name, non-integer appid) |\n| `BAD_USER_INPUT` | Input violates a business rule (e.g. duplicate username) |\n| `UNAUTHENTICATED` | Missing or invalid JWT token, or wrong credentials |\n| `NOT_FOUND` | The requested resource does not exist |",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         "_exporter_id": "52341792",
-        "_collection_link": "https://go.postman.co/collection/52341792-aa371b04-486d-4d52-9a2d-174192693ba5?source=collection_link"
+        "_collection_link": "https://go.postman.co/collection/52341792-f6815222-5501-4b0e-8961-c6714d55a92b?source=collection_link"
     },
     "item": [
         {
-            "name": "Production testing",
+            "name": "Auth",
             "item": [
                 {
-                    "name": "Game",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "query Game($id: ID!) {\n  game(id: $id) {\n    appid\n    name\n    developer\n    publisher\n    genres\n    price\n    release_date\n  }\n}",
-                                "variables": "{\n  \"id\": \"10\"\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Developer (games) no pagination",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "query Developer($name: String!) {\n  developer(name: $name) {\n    name\n    games_developed {\n      name\n      price\n    }\n  }\n}",
-                                "variables": "{\n  \"name\": \"Gearbox Software\"\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Publisher (games) no pagination",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "query Publisher($name: String!) {\n  publisher(name: $name) {\n    name\n    games_published {\n      name\n      price\n    }\n  }\n}",
-                                "variables": "{\n  \"name\": \"THQ Nordic\"\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "addGame",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "mutation AddGame($name: String!, $developer: String, $publisher: String, $genres: String, $price: Float, $release_date: String) {\n  addGame(name: $name, developer: $developer, publisher: $publisher, genres: $genres, price: $price, release_date: $release_date) {\n    appid\n    name\n  }\n}",
-                                "variables": "{\n  \"name\": \"Production Test Game\",\n  \"developer\": \"Test Dev\",\n  \"publisher\": \"Test Pub\",\n  \"genres\": \"Action\",\n  \"price\": 9.99,\n  \"release_date\": \"2024-01-01\"\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "updateGame",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "mutation UpdateGame($appid: ID!, $name: String, $price: Float) {\n  updateGame(appid: $appid, name: $name, price: $price) {\n    appid\n    name\n    price\n  }\n}",
-                                "variables": "{\n  \"appid\": \"2\",\n  \"name\": \"Updated Name\",\n  \"price\": 4.99\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "deleteGame",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "body": {
-                            "mode": "graphql",
-                            "graphql": {
-                                "query": "mutation DeleteGame($appid: ID!) {\n  deleteGame(appid: $appid) {\n    appid\n    name\n  }\n}",
-                                "variables": "{\n  \"appid\": \"2\"\n}"
-                            }
-                        },
-                        "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
-                            "path": ["graphql"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Games list query (with pagination)",
+                    "name": "Register - success",
                     "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "exec": [
+                                    "// Generate a random username to avoid conflicts across runs",
+                                    "const username = 'testuser_' + Math.random().toString(36).substring(2, 10);",
+                                    "pm.environment.set('username', username);",
+                                    "pm.environment.set(\"password\", pm.variables.replaceIn(\"{{$randomPassword}}\"));"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {},
+                                "requests": {}
+                            }
+                        },
                         {
                             "listen": "test",
                             "script": {
                                 "exec": [
-                                    "pm.test(\"Response has data\", function () {",
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns registration confirmation string', function () {",
                                     "    const json = pm.response.json();",
-                                    "    pm.expect(json.data).to.not.be.null;",
-                                    "    pm.expect(json.data.games).to.not.be.null;",
+                                    "    pm.expect(json.data.register).to.be.a('string');",
+                                    "    pm.expect(json.data.register).to.include('registered');",
                                     "});"
                                 ],
                                 "type": "text/javascript",
@@ -226,32 +51,1229 @@
                         "method": "POST",
                         "header": [
                             {
-                                "key": "",
-                                "value": "",
-                                "type": "text"
-                            },
-                            {
                                 "key": "Content-Type",
-                                "value": "application/json",
-                                "type": "text"
-                            },
-                            {
-                                "key": "apollo-require-preflight",
-                                "value": "true",
-                                "type": "text"
+                                "value": "application/json"
                             }
                         ],
                         "body": {
                             "mode": "graphql",
                             "graphql": {
-                                "query": "query ExampleQuery($genre: String, $limit: Int, $offset: Int) {\n  games(genre: $genre, limit: $limit, offset: $offset) {\n    games {\n      appid\n      name\n      developer\n      publisher\n      genres\n      price\n      release_date\n    }\n    limit\n    offset\n    totalCount\n  }\n}\n",
-                                "variables": "{\n  \"genre\": \"Action\",\n  \"limit\": 10,\n  \"offset\": 0\n}"
+                                "query": "mutation Register($username: String!, $password: String!) { register(username: $username, password: $password) }",
+                                "variables": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
                             }
                         },
                         "url": {
-                            "raw": "https://cu3063.camp.lnu.se/graphql",
-                            "protocol": "https",
-                            "host": ["cu3063", "camp", "lnu", "se"],
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register - duplicate username",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_USER_INPUT error for duplicate username', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_USER_INPUT');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Register($username: String!, $password: String!) { register(username: $username, password: $password) }",
+                                "variables": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register - empty username",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for empty username', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Register($username: String!, $password: String!) { register(username: $username, password: $password) }",
+                                "variables": "{\"username\": \"\", \"password\": \"TestPassword123!\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register - empty password",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for empty password', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Register($username: String!, $password: String!) { register(username: $username, password: $password) }",
+                                "variables": "{\"username\": \"{{username}}\", \"password\": \"\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Login - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns JWT token', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.login.token).to.be.a('string');",
+                                    "    pm.environment.set('token', json.data.login.token);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Login($username: String!, $password: String!) { login(username: $username, password: $password) { token } }",
+                                "variables": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Login - wrong password",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns UNAUTHENTICATED error for wrong password', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('UNAUTHENTICATED');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Login($username: String!, $password: String!) { login(username: $username, password: $password) { token } }",
+                                "variables": "{\"username\": \"{{username}}\", \"password\": \"wrongpassword\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Login - non-existent user",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns UNAUTHENTICATED error for non-existent user', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('UNAUTHENTICATED');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Login($username: String!, $password: String!) { login(username: $username, password: $password) { token } }",
+                                "variables": "{\"username\": \"no_such_user_xyz\", \"password\": \"irrelevant\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Login - empty username",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for empty username', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation Login($username: String!, $password: String!) { login(username: $username, password: $password) { token } }",
+                                "variables": "{\"username\": \"\", \"password\": \"TestPassword123!\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Queries",
+            "item": [
+                {
+                    "name": "games (pagination) - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns games array with pagination metadata', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    const gc = json.data.games;",
+                                    "    pm.expect(gc.games).to.be.an('array');",
+                                    "    pm.expect(gc.totalCount).to.above(27075);",
+                                    "    pm.expect(gc.limit).to.eql(20);",
+                                    "    pm.expect(gc.offset).to.eql(0);",
+                                    "});"
+                                ],
+                                "type": "text/javascript",
+                                "packages": {},
+                                "requests": {}
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Games($genre: String, $limit: Int, $offset: Int) { games(genre: $genre, limit: $limit, offset: $offset) { games { appid name developer publisher genres price release_date } totalCount limit offset } }",
+                                "variables": ""
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "games - no genre filter",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns games without genre filter', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.games.games).to.be.an('array');",
+                                    "    pm.expect(json.data.games.games.length).to.be.greaterThan(0);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Games($limit: Int, $offset: Int) { games(limit: $limit, offset: $offset) { games { appid name } totalCount limit offset } }",
+                                "variables": "{\"limit\": 5, \"offset\": 0}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "game - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns a single game with correct appid', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.game).to.not.be.null;",
+                                    "    pm.expect(json.data.game.appid).to.eql('10');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Game($id: ID!) { game(id: $id) { appid name developer publisher genres price release_date } }",
+                                "variables": "{\"id\": \"10\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "game - not found",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns NOT_FOUND error for non-existent game', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('NOT_FOUND');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Game($id: ID!) { game(id: $id) { appid name } }",
+                                "variables": "{\"id\": \"999999999\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "game - invalid appid",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for non-integer appid', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Game($id: ID!) { game(id: $id) { appid name } }",
+                                "variables": "{\"id\": \"abc\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "developer - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns developer with games_developed list', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.developer).to.not.be.null;",
+                                    "    pm.expect(json.data.developer.games_developed).to.be.an('array');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Developer($name: String!) { developer(name: $name) { name games_developed { name price } } }",
+                                "variables": "{\"name\": \"Valve\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "developer - not found",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns NOT_FOUND error for non-existent developer', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('NOT_FOUND');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Developer($name: String!) { developer(name: $name) { name games_developed { name } } }",
+                                "variables": "{\"name\": \"NoSuchDeveloperXYZ\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "publisher - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns publisher with games_published list', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.publisher).to.not.be.null;",
+                                    "    pm.expect(json.data.publisher.games_published).to.be.an('array');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Publisher($name: String!) { publisher(name: $name) { name games_published { name price } } }",
+                                "variables": "{\"name\": \"Valve\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "publisher - not found",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns NOT_FOUND error for non-existent publisher', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('NOT_FOUND');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "query Publisher($name: String!) { publisher(name: $name) { name games_published { name } } }",
+                                "variables": "{\"name\": \"NoSuchPublisherXYZ\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Mutations",
+            "item": [
+                {
+                    "name": "addGame - unauthenticated",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns UNAUTHENTICATED error when no token provided', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('UNAUTHENTICATED');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation AddGame($name: String!) { addGame(name: $name) { appid name } }",
+                                "variables": "{\"name\": \"Unauthorized Game\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "addGame - empty name",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for empty name', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation AddGame($name: String!) { addGame(name: $name) { appid name } }",
+                                "variables": "{\"name\": \"\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "addGame - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns created game and stores appid', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.addGame).to.not.be.null;",
+                                    "    pm.expect(json.data.addGame.name).to.be.a('string');",
+                                    "    pm.environment.set('createdAppid', json.data.addGame.appid);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation AddGame($name: String!, $developer: String, $publisher: String, $genres: String, $price: Float, $release_date: String) { addGame(name: $name, developer: $developer, publisher: $publisher, genres: $genres, price: $price, release_date: $release_date) { appid name developer publisher genres price release_date } }",
+                                "variables": "{\"name\": \"Test Game Newman\", \"developer\": \"Test Dev\", \"publisher\": \"Test Pub\", \"genres\": \"Action\", \"price\": 9.99, \"release_date\": \"2024-01-01\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "updateGame - unauthenticated",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns UNAUTHENTICATED error when no token provided', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('UNAUTHENTICATED');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation UpdateGame($appid: ID!, $name: String) { updateGame(appid: $appid, name: $name) { appid name } }",
+                                "variables": "{\"appid\": \"{{createdAppid}}\", \"name\": \"Should Not Update\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "updateGame - invalid appid",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for non-integer appid', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation UpdateGame($appid: ID!, $name: String) { updateGame(appid: $appid, name: $name) { appid name } }",
+                                "variables": "{\"appid\": \"abc\", \"name\": \"Test\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "updateGame - not found",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns NOT_FOUND error for non-existent game', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('NOT_FOUND');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation UpdateGame($appid: ID!, $name: String) { updateGame(appid: $appid, name: $name) { appid name } }",
+                                "variables": "{\"appid\": \"999999999\", \"name\": \"Ghost Game\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "updateGame - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns updated game with new name', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.updateGame).to.not.be.null;",
+                                    "    pm.expect(json.data.updateGame.name).to.eql('Updated Test Game');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation UpdateGame($appid: ID!, $name: String) { updateGame(appid: $appid, name: $name) { appid name } }",
+                                "variables": "{\"appid\": \"{{createdAppid}}\", \"name\": \"Updated Test Game\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "deleteGame - unauthenticated",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns UNAUTHENTICATED error when no token provided', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('UNAUTHENTICATED');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation DeleteGame($appid: ID!) { deleteGame(appid: $appid) { appid name } }",
+                                "variables": "{\"appid\": \"{{createdAppid}}\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "deleteGame - invalid appid",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns BAD_REQUEST error for non-integer appid', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('BAD_REQUEST');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation DeleteGame($appid: ID!) { deleteGame(appid: $appid) { appid name } }",
+                                "variables": "{\"appid\": \"abc\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "deleteGame - success",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns deleted game', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.data.deleteGame).to.not.be.null;",
+                                    "    pm.expect(json.data.deleteGame.appid).to.eql(pm.environment.get('createdAppid'));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation DeleteGame($appid: ID!) { deleteGame(appid: $appid) { appid name } }",
+                                "variables": "{\"appid\": \"{{createdAppid}}\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
+                            "path": ["graphql"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "deleteGame - already deleted",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "pm.test('Returns NOT_FOUND error when game does not exist', function () {",
+                                    "    const json = pm.response.json();",
+                                    "    pm.expect(json.errors).to.be.an('array');",
+                                    "    pm.expect(json.errors[0].extensions.code).to.eql('NOT_FOUND');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "graphql",
+                            "graphql": {
+                                "query": "mutation DeleteGame($appid: ID!) { deleteGame(appid: $appid) { appid name } }",
+                                "variables": "{\"appid\": \"{{createdAppid}}\"}"
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/graphql",
+                            "host": ["{{baseUrl}}"],
                             "path": ["graphql"]
                         }
                     },

@@ -1,0 +1,112 @@
+{
+    "info": {
+        "_postman_id": "33921577-aaf6-485b-afae-4adc96693e6c",
+        "name": "Register & login for token",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "52341792",
+        "_collection_link": "https://go.postman.co/collection/52341792-33921577-aaf6-485b-afae-4adc96693e6c?source=collection_link"
+    },
+    "item": [
+        {
+            "name": "Register - success",
+            "event": [
+                {
+                    "listen": "prerequest",
+                    "script": {
+                        "exec": [
+                            "// Generate a random username to avoid conflicts across runs",
+                            "const username = 'testuser_' + Math.random().toString(36).substring(2, 10);",
+                            "pm.environment.set('username', username);",
+                            "pm.environment.set('password', 'TestPassword123!');"
+                        ],
+                        "type": "text/javascript",
+                        "packages": {},
+                        "requests": {}
+                    }
+                },
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status is 200', function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});"
+                        ],
+                        "type": "text/javascript",
+                        "packages": {},
+                        "requests": {}
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "mutation Register($username: String!, $password: String!) { register(username: $username, password: $password) }",
+                        "variables": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}/graphql",
+                    "host": ["{{baseUrl}}"],
+                    "path": ["graphql"]
+                }
+            },
+            "response": []
+        },
+        {
+            "name": "Login - success",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status is 200', function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test('Returns JWT token', function () {",
+                            "    const json = pm.response.json();",
+                            "    const token = json.data.login.token;",
+                            "    pm.expect(token).to.be.a('string');",
+                            "    pm.environment.set('token', token);",
+                            "    console.log('Token:', token);",
+                            "});"
+                        ],
+                        "type": "text/javascript",
+                        "packages": {},
+                        "requests": {}
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "graphql",
+                    "graphql": {
+                        "query": "mutation Login($username: String!, $password: String!) { login(username: $username, password: $password) { token } }",
+                        "variables": "{\"username\": \"{{username}}\", \"password\": \"{{password}}\"}"
+                    }
+                },
+                "url": {
+                    "raw": "{{baseUrl}}/graphql",
+                    "host": ["{{baseUrl}}"],
+                    "path": ["graphql"]
+                }
+            },
+            "response": []
+        }
+    ]
+}
