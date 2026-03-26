@@ -2,6 +2,21 @@
 
 ## SteamDB GraphQL API
 
+## Table of Contents
+
+- [Objective](#objective)
+- [Implementation Type](#implementation-type)
+- [Links and Testing](#links-and-testing)
+- [Testing & Usage](#testing--usage)
+- [Dataset](#dataset)
+- [Configuration](#configuration)
+- [Running the Application](#running-the-application)
+- [Design Decisions](#design-decisions)
+- [Core Technologies](#core-technologies)
+- [Reflection](#reflection)
+- [Acknowledgements](#acknowledgements)
+- [Requirements](#requirements)
+
 ## Objective
 
 A GraphQL API serving a dataset of ~27,000 videogames from the Steam platform. The API allows users to query three main resources:
@@ -26,17 +41,51 @@ GraphQL
 | **GraphQL Playground** | https://cu3063.camp.lnu.se/graphql |
 | **Postman Collection** | `postman/SteamDB_API.postman_collection.json` |
 | **Production Environment** | `postman/production.postman_environment.json` |
+| **Postman Documentation** | https://documenter.getpostman.com/view/52341792/2sBXiknWKu |
 
 **The examiner can verify tests in one of the following ways:**
 
-1. ~~**CI/CD pipeline** — check the pipeline output in GitLab for test results.~~ Not (yet) implemented.
-2. **Run manually** — no setup needed:
+1. ~~**CI/CD pipeline** — check the pipeline output in GitLab for test results.~~
+2. **Run manually** — no setup needed, this runs the entire test suite (28 tests)
    ```bash
    newman run postman/SteamDB_API.postman_collection.json -e postman/production.postman_environment.json --verbose --insecure
    ```
 `--verbose` — prints detailed output, including the response body of each request (necessary to see GraphQL errors), instead of just a summary at the end.
 
 `--insecure` — skips SSL certificate verification. Necessary because the VM's (Cumulus) certificate is self-signed or not fully trusted.
+
+## Testing & Usage
+
+### Run the full test suite
+```bash
+newman run postman/SteamDB_API.postman_collection.json -e postman/production.postman_environment.json --verbose --insecure
+```
+
+`--verbose` — prints detailed output including response bodies (necessary to see GraphQL errors).  
+`--insecure` — skips SSL verification (VM uses a self-signed certificate).
+
+---
+
+### Interactive playground (Apollo Sandbox)
+
+Available at: **https://cu3063.camp.lnu.se/graphql**
+
+Queries work without authentication. For mutations, a JWT token is required.
+
+#### 1. Get a token
+```bash
+newman run postman/register_and_login_for_token.json -e postman/production.postman_environment.json --insecure
+```
+
+Copy the token from the `Login - success` response.
+
+#### 2. Add the token as a header in the Sandbox
+
+In the Apollo Sandbox, open the **Headers** tab and add:
+
+| Header | Value |
+|---|---|
+| `Authorization` | `Bearer <your_token>` |
 
 ## Dataset
 
@@ -151,34 +200,32 @@ Big thank you to Nik Davis for the clean dataset provided for free on Kaggle —
 
 See [all requirements in Issues](https://gitlab.lnu.se/1dv027/student/ml227cr/assignment-api-design/-/issues?sort=created_date&state=all&first_page_size=20). Close issues as you implement them.
 
-TODO: ISSUES TO BE CLOSED.
-
 ### Functional Requirements — Common
 
 | Requirement | Issue | Status |
 |---|---|---|
-| Data acquisition — choose and document a dataset (1000+ data points) | [#1](../../issues/1) | :white_large_square: |
-| Full CRUD for primary resource, read-only for secondary resources | [#2](../../issues/2) | :white_large_square: |
-| JWT authentication for write operations | [#3](../../issues/3) | :white_large_square: |
-| Error handling (400, 401, 404 with consistent format) | [#4](../../issues/4) | :white_large_square: |
-| Filtering and pagination for large result sets | [#17](../../issues/17) | :white_large_square: |
+| Data acquisition — choose and document a dataset (1000+ data points) | [#1](../../issues/1) | ✅|
+| Full CRUD for primary resource, read-only for secondary resources | [#2](../../issues/2) | ✅ |
+| JWT authentication for write operations | [#3](../../issues/3) | ✅ |
+| Error handling (400, 401, 404 with consistent format) | [#4](../../issues/4) | ✅ |
+| Filtering and pagination for large result sets | [#17](../../issues/17) | ✅ |
 
 ### Functional Requirements — GraphQL
 
 | Requirement | Issue | Status |
 |---|---|---|
-| Queries and mutations via single `/graphql` endpoint | [#14](../../issues/14) | :white_large_square: |
-| At least one nested query | [#15](../../issues/15) | :white_large_square: |
-| GraphQL Playground available | [#16](../../issues/16) | :white_large_square: |
+| Queries and mutations via single `/graphql` endpoint | [#14](../../issues/14) | ✅ |
+| At least one nested query | [#15](../../issues/15) | ✅ |
+| GraphQL Playground available | [#16](../../issues/16) | ✅ |
 
 ### Non-Functional Requirements
 
 | Requirement | Issue | Status |
 |---|---|---|
-| API documentation (Swagger/OpenAPI or Postman) | [#6](../../issues/6) | :white_large_square: |
-| Automated Postman tests (20+ test cases, success + failure) | [#7](../../issues/7) | :white_large_square: |
-| CI/CD pipeline running tests on every commit/MR | [#8](../../issues/8) | :white_large_square: |
-| Seed script for sample data | [#5](../../issues/5) | :white_large_square: |
-| Code quality (consistent standard, modular, documented) | [#10](../../issues/10) | :white_large_square: |
-| Deployed and publicly accessible | [#9](../../issues/9) | :white_large_square: |
-| Peer review reflection submitted on merge request | [#11](../../issues/11) | :white_large_square: |
+| API documentation (Swagger/OpenAPI or Postman) | [#6](../../issues/6) | ✅ |
+| Automated Postman tests (20+ test cases, success + failure) | [#7](../../issues/7) | ✅ |
+| CI/CD pipeline running tests on every commit/MR | [#8](../../issues/8) | Won't do |
+| Seed script for sample data | [#5](../../issues/5) | ✅ |
+| Code quality (consistent standard, modular, documented) | [#10](../../issues/10) | ✅ |
+| Deployed and publicly accessible | [#9](../../issues/9) | ✅ |
+| Peer review reflection submitted on merge request | [#11](../../issues/11) | ✅ |
