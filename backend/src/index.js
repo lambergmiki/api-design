@@ -1,42 +1,55 @@
 /**
  * @file Entry point for the Apollo Server.
  * Initialises the GraphQL server with schema, resolvers, and context.
+ * Uses expressMiddleware to allow REST endpoints alongside GraphQL.
  */
 import "dotenv/config";
+import express from "express";
+import cors from "cors";
 import { ApolloServer } from "@apollo/server";
-import { startStandaloneServer } from "@apollo/server/standalone";
+import { expressMiddleware } from "@as-integrations/express5";
 import { extractUser } from "./utils/auth.js";
 import { dbClient } from "./db/client.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
 
 /**
- * Initialises and starts the Apollo Server.
+ * Initialises and starts the Express + Apollo Server.
+ * Express handles REST routes (for OAuth callbacks)
+ * and Apollo is mounted as middleware on /graphql.
  * @returns {Promise<void>}
  */
 async function startServer() {
+    const app = express();
+    app.use(cors());
+    app.use(express.json());
+
     const server = new ApolloServer({
         typeDefs, // schema
         resolvers, // resolvers
     });
 
     /**
-     * Passing an ApolloServer instance to the `startStandaloneServer` function which
-     * creates an Express app, installs the ApolloServer instance as middleware
-     * and starts the the server together with context - a database pool and
-     * a user function for JWT verification.
+     * Mounts Apollo on /graphql with context (database pool and user auth)
      */
-    const { url } = await startStandaloneServer(server, {
-        listen: { port: Number(process.env.APP_PORT) || 4000 },
-        context: async ({ req }) => ({
-            db: dbClient,
-            // user is a lazy function — it's only called inside requireAuth,
-            // so JWT verification only runs on protected mutations for performance reasons
-            user: () => extractUser(req),
-        }),
-    });
+    await server.start();
 
-    console.log(`🚀  Server ready at: ${url}`);
+    app.use(
+        "/graphql",
+        expressMiddleware(server, {
+            context: async ({ req }) => ({
+                db: dbClient,
+                // user is a lazy function — it's only called inside requireAuth,
+                // so JWT verification only runs on protected mutations for performance reasons
+                user: () => extractUser(req),
+            }),
+        })
+    );
+
+    const port = Number(process.env.APP_PORT) || 4000;
+    app.listen(port, () => {
+        console.log(`🚀  Server ready at: ${process.env.APP_URL}/graphql`);
+    });
 }
 
 startServer().catch((err) => {
