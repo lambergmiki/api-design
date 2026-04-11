@@ -2,6 +2,7 @@
  * @file Entry point for the Apollo Server.
  * Initialises the GraphQL server with schema, resolvers, and context.
  * Uses expressMiddleware to allow REST endpoints alongside GraphQL.
+ * @author Miki Lamberg
  */
 import "dotenv/config";
 import express from "express";
@@ -12,6 +13,7 @@ import { extractUser } from "./utils/auth.js";
 import { dbClient } from "./db/client.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
+import { authRouter } from "./routes/auth.js";
 
 /**
  * Initialises and starts the Express + Apollo Server.
@@ -23,6 +25,7 @@ async function startServer() {
     const app = express();
     app.use(cors());
     app.use(express.json());
+    app.use("/auth", authRouter); // Mount OAuth routes
 
     const server = new ApolloServer({
         typeDefs, // schema
