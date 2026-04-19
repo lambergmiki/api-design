@@ -27,3 +27,7 @@ coverage
 
 # Vite
 *.timestamp-*-*.mjs
+
+# env files
+.env
+.env.*

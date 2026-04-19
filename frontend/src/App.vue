@@ -1,13 +1,11 @@
 <script setup lang="ts"></script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <nav class="nav">
+    <div class="nav__items">
+      <RouterLink to="/">Home</RouterLink>
+      <RouterLink to="/Dashboard">Dashboard</RouterLink>
+    </div>
+  </nav>
+  <RouterView />
 </template>
-
-<style scoped>
-/* This block is for styling scoped only to this component, placeholder */
-</style>

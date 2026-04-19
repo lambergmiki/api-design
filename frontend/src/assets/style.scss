@@ -4,4 +4,31 @@ body {
 
 h1 {
   letter-spacing: 10px;
+  text-align: center;
+}
+
+.nav {
+  display: flex;
+  justify-content: flex-end;
+
+  &__items {
+    display: flex;
+    gap: 1rem;
+    border-radius: 20px;
+  }
+
+  a {
+    flex: 1;
+    background-color: grey;
+    color: white;
+    border: 1px solid;
+    padding: 0.5rem;
+    text-decoration: none;
+    transition: all 0.5s ease-out;
+  }
+
+  a:hover {
+    background-color: white;
+    color: grey;
+  }
 }
