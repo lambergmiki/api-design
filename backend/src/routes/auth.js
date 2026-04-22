@@ -96,7 +96,7 @@ authRouter.get("/github/callback", async (req, res) => {
         );
 
         // Redirect to app with token as query parameter
-        res.redirect(`${process.env.APP_URL}?token=${token}`);
+        res.redirect(`${process.env.FRONTEND_URL}/dashboard?token=${token}`);
     } catch (err) {
         console.error("OAuth callback error:", err);
         res.status(500).json({ error: "Authentication failed" });
