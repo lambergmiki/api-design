@@ -23,6 +23,7 @@ export const typeDefs = `#graphql
     genres: String
     price: Float
     release_date: String
+    positive_ratings: Int
   }
 
   """
@@ -54,8 +55,8 @@ type GameConnection {
 }
 
   type Query {
-  """Fetch all games, optionally filtering by genre. Supports pagination."""
-  games(genre: String, limit: Int, offset: Int): GameConnection
+  """Fetch all games, optionally filtering by genre. Supports pagination and sorting."""
+  games(genre: String, limit: Int, offset: Int, sortOrder: String): GameConnection
 
     """Fetch a single game by its appid."""
     game(id: ID!): Game

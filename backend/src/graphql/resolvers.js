@@ -34,7 +34,8 @@ import { assertInteger, assertFound, assertNotEmpty } from "../utils/validate.js
 export const resolvers = {
     Query: {
         /**
-         * Fetches a paginated, optionally filtered (by genre) list of games.
+         * Fetches a paginated list of games.
+         * Optionally filtered by genre and/or sorted by ascending or descending order.
          *
          * Builds the SQL query dynamically based on provided arguments.
          * params[] is built in order, and each value maps to its positional
@@ -57,7 +58,7 @@ export const resolvers = {
          *     $2 → 10
          *     $3 → 0
          */
-        games: async (_, { genre, limit = 20, offset = 0 }, { db }) => {
+        games: async (_, { sortOrder, genre, limit = 20, offset = 0 }, { db }) => {
             let query = "SELECT * FROM games"; // Base query
             let countQuery = "SELECT COUNT(*) FROM games"; // Query for total no of results
 
@@ -65,12 +66,21 @@ export const resolvers = {
             // in the query string, in order.
             const params = [];
 
-            // ILIKE is case-insensitive
+            // OPTIONAL FILTER: insert genre into query
             if (genre) {
                 params.push(`%${genre}%`);
                 query += ` WHERE genres ILIKE $${params.length}`;
                 countQuery += ` WHERE genres ILIKE $${params.length}`;
             }
+
+            // OPTIONAL SORTING: insert direction into query
+            let direction;
+            if (sortOrder === "DESC") {
+                direction = "DESC";
+            } else {
+                direction = "ASC";
+            }
+            query += ` ORDER BY positive_ratings ${direction}`;
 
             // PAGINATION
             // Push limit and offset after genre (if any), so their $N positions are correct
