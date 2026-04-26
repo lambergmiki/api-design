@@ -5,10 +5,9 @@ FROM node:22-slim
 WORKDIR /app
 
 # Copy package files and install only production dependencies
-# RUN npm install --omit=dev, or npm ci --omit=dev once ci is implemented
 COPY package*.json ./
 
-RUN npm install
+RUN npm install --omit=dev
 
 # Copy relevant source code
 COPY src/ src/
