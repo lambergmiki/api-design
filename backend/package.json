@@ -12,7 +12,6 @@
         "prod:down": "docker compose --env-file .env -f docker-compose.prod.yaml down --volumes"
     },
     "devDependencies": {
-        "dotenv": "^17.3.1",
         "nodemon": "^3.1.14",
         "prettier": "3.8.1"
     },
@@ -25,7 +24,8 @@
         "express": "^5.2.1",
         "graphql": "^16.12.0",
         "jsonwebtoken": "^9.0.3",
-        "pg": "^8.18.0"
+        "pg": "^8.18.0",
+        "dotenv": "^17.3.1"
     },
     "repository": {
         "type": "git",
