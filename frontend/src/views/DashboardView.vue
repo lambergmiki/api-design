@@ -19,6 +19,7 @@ function oauthLogin() {
     </div>
 
     <TopGamesChart v-if="auth.isAuthenticated" />
+    <h3 v-else-if="auth.sessionExpired">Session expired, log in again to see the graph.</h3>
     <h3 v-else>You need to be logged in to see the secret graph!</h3>
   </main>
 </template>

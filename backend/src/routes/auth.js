@@ -92,7 +92,7 @@ authRouter.get("/github/callback", async (req, res) => {
         const token = jwt.sign(
             { sub: user.id, username: user.username },
             process.env.JWT_SECRET,
-            { expiresIn: "1h" }
+            { expiresIn: "5m" }
         );
 
         // Redirect to app with token as query parameter
