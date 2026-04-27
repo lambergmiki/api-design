@@ -10,7 +10,7 @@ export function useGamesQuery() {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  async function fetchGames(limit = 10, sortOrder = 'DESC') {
+  async function fetchGames(limit = 10, sortOrder = 'DESC', genre = '', offset = 0) {
     loading.value = true;
     error.value = null;
     try {
@@ -19,7 +19,7 @@ export function useGamesQuery() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           query: gamesQuery,
-          variables: { limit, sortOrder },
+          variables: { limit, sortOrder, genre, offset },
         }),
       });
 
